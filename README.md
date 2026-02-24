@@ -1,137 +1,178 @@
 # Document Detection and OCR using ORB and Tesseract
 
-A computer vision-based document detection and text extraction system built using OpenCV and Tesseract OCR. The project detects an Aadhaar card from a complex background image using feature matching and homography, extracts the document region, enhances it for text recognition, and classifies the document type based on keyword analysis.
+A computer vision-based identity document detection and text extraction system built using OpenCV and Tesseract OCR. The project detects Aadhaar and PAN cards from complex background images using feature matching and homography, extracts the document region, enhances it for OCR, and classifies the document type based on extracted textual content.
+
+The system was validated using a custom dataset of Aadhaar and PAN card images captured under varied real-world conditions.
 
 ## Overview
 
-This system performs the following steps:
+This pipeline performs:
 
-1. Detects an Aadhaar card inside a larger image using ORB feature detection.
-2. Matches keypoints between reference and input images.
-3. Computes homography to locate the document.
-4. Warps the detected region to a fronto-parallel view.
-5. Applies image preprocessing for better OCR accuracy.
-6. Extracts multilingual text (English + Hindi) using Tesseract.
-7. Classifies the document as Aadhaar, Driving Licence, or Unknown.
+1. ORB-based feature detection between reference and input images  
+2. Keypoint matching using Brute Force Matcher  
+3. Homography estimation with RANSAC  
+4. Perspective correction of the detected document  
+5. Image preprocessing for OCR enhancement  
+6. Multilingual OCR extraction (English + Hindi)  
+7. Keyword-based document classification
+
+## Custom Dataset
+
+A custom dataset was created consisting of Aadhaar and PAN card images captured with:
+
+- Different lighting conditions  
+- Rotations and perspective distortions  
+- Background variations  
+- Camera-captured and scanned formats  
+
+Document classes are inferred from filenames:
+training/
+adhaar_01.jpg
+pan_01.jpg
+
+---
 
 ## Features
 
-- ORB feature detection and descriptor matching
-- Brute Force Matcher with Hamming distance
-- Homography estimation using RANSAC
-- Perspective transformation for document extraction
-- Image enhancement for OCR (denoising, adaptive thresholding, resizing)
-- Multilingual OCR support (English and Hindi)
-- Keyword-based document classification
+- ORB feature detection and descriptor matching  
+- Homography-based document localization  
+- Perspective transformation  
+- Adaptive thresholding and denoising for OCR  
+- Multilingual text extraction  
+- Rule-based document classification  
+
+---
+
 
 ## Tech Stack
 
-- Python
-- OpenCV
-- NumPy
-- Matplotlib
-- PyTesseract
-- Tesseract OCR Engine
+- Python  
+- OpenCV  
+- NumPy  
+- Matplotlib  
+- PyTesseract  
+- Tesseract OCR Engine  
 
 ## Project Workflow
 
-### 1. Feature Detection
+### 1. Custom Dataset Preparation
+
+- A custom dataset of Aadhaar and PAN card images was created.
+- All images are stored in a single folder.
+- Document labels are automatically inferred from filenames:
+  - Files containing "adhaar" → Aadhaar class
+  - Files containing "pan" → PAN class
+- The dataset includes real-world variations such as lighting changes, rotation, and background noise.
+
+---
+
+### 2. Data Preprocessing and Augmentation
+
+- Images are resized to 224x224.
+- Random horizontal flipping and rotation are applied.
+- Pixel normalization is performed using ImageNet standards.
+- Dataset is split into training and validation sets (80/20 split).
+
+---
+
+### 3. Document Classification (Transfer Learning)
+
+- A pretrained ResNet18 model is used.
+- The final fully connected layer is modified for binary classification (Aadhaar vs PAN).
+- Model is trained using CrossEntropyLoss and Adam optimizer.
+- Validation accuracy is computed to evaluate performance.
+
+---
+
+### 4. Feature-Based Document Detection
 
 - ORB detects keypoints in both reference and input images.
-- Descriptors are computed for matching.
+- Descriptors are computed and matched using Brute Force Matcher.
+- Top matches are selected based on Hamming distance.
 
-### 2. Feature Matching
+---
 
-- Brute Force Matcher matches descriptors.
-- Top matches are selected based on distance.
+### 5. Homography Estimation
 
-### 3. Homography Estimation
+- Matching keypoints are used to compute homography using RANSAC.
+- The document boundary is projected onto the input image.
 
-- Matching keypoints are used to compute homography.
-- The reference card boundary is projected onto the input image.
+---
 
-### 4. Perspective Correction
+### 6. Perspective Correction
 
-- The detected card region is warped to a straight, front-facing view.
+- The detected document region is warped to a fronto-parallel view.
+- Ensures clean alignment for OCR processing.
 
-### 5. Image Preprocessing
+---
 
-- Convert to grayscale
-- Bilateral filtering for denoising
-- Adaptive thresholding
-- Image resizing for improved OCR accuracy
+### 7. Image Preprocessing for OCR
 
-### 6. Text Extraction
+- Convert to grayscale  
+- Apply bilateral filtering for denoising  
+- Apply adaptive thresholding  
+- Resize image to improve OCR readability  
 
-- Tesseract OCR extracts text using:
-  - English language model
-  - Hindi language model
+---
 
-### 7. Document Classification
+### 8. Text Extraction
 
-The extracted text is searched for keywords such as:
+- Tesseract OCR extracts multilingual text:
+  - English language model  
+  - Hindi language model  
 
-For Aadhaar:
-- aadhaar
-- government of india
-- uidai
-- आधार
-- भारत सरकार
+---
 
-For Driving Licence:
-- driving
-- licence
-- union
+### 9. Document Classification via Text Verification
 
-Based on keyword presence, the document is classified accordingly.
+Extracted text is searched for document-specific keywords.
 
-## Installation
+**For Aadhaar:**
+- aadhaar  
+- government of india  
+- uidai  
+- आधार  
+- भारत सरकार  
 
-1. Clone the repository:
-   git clone https://github.com/your-username/your-repo-name.git
+**For PAN:**
+- income tax department  
+- permanent account number  
+- pan  
 
-2. Install required Python packages:
-   pip install opencv-python numpy matplotlib pytesseract
+Final document type is determined based on model prediction and keyword validation.
 
-3. Install Tesseract OCR:
-   - macOS: brew install tesseract
-   - Ubuntu: sudo apt install tesseract-ocr
-   - Windows: Install from official Tesseract repository
-
-4. Update the Tesseract path in the script if required:
-   pytesseract.pytesseract.tesseract_cmd = 'path_to_tesseract'
+---
 
 ## Usage
 
-1. Replace the reference image path with a clean, cropped Aadhaar template.
-2. Replace the input image path with an image containing the document.
-3. Run the script:
-   python script_name.py
+1. Upload or prepare the custom dataset inside the training folder.
+2. Train the classification model.
+3. Provide an input image containing the document.
+   python main.py
 
 The system will:
-- Display detected keypoints
-- Show matched features
-- Highlight detected document region
-- Display extracted card
-- Print extracted text
-- Classify document type
+- Classify the document (Aadhaar or PAN)
+- Detect and localize the document
+- Apply perspective correction
+- Perform OCR
+- Validate and output final document type
 
 ## Output
 
-- Visualized keypoints and matches
-- Detected document boundary
+- Validation accuracy of classification model
+- Detected document boundary visualization
 - Warped document image
 - Extracted OCR text
 - Final document classification
 
 ## Future Improvements
 
-- Support for multiple document types
-- Deep learning-based document detection
-- Improved OCR accuracy with preprocessing optimization
-- Structured data extraction (Name, DOB, ID number)
-- Real-time webcam-based detection
+- Multi-class document support
+- Deep learning-based object detection (YOLO/Faster R-CNN)
+- Structured field extraction using NLP
+- Automated batch document processing
+- Deployment as web application (Flask/FastAPI)
 
 ## Conclusion
 
-This project demonstrates a complete end-to-end document detection and OCR pipeline using classical computer vision techniques. By combining feature-based matching, homography estimation, perspective correction, and multilingual OCR, the system effectively detects and extracts structured information from identity documents. The implementation highlights practical applications of computer vision in document verification, automation, and intelligent data extraction systems.
+This project presents a complete end-to-end identity document processing system combining deep learning-based document classification with classical computer vision techniques and OCR. By training on a custom dataset and validating under real-world conditions, the system demonstrates robustness, scalability, and practical applicability in automated identity verification and document digitization workflows.
